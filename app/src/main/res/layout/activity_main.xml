@@ -20,9 +20,21 @@
 
     <Button
         android:id="@+id/btnCheck"
+        style="@style/GradeButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Check" />
+        android:text="Check"/>
+
+
+    <Button
+        android:id="@+id/btnClear"
+        style="@style/GradeButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Clear"/>
+
+
+
 
     <TextView
         android:id="@+id/tvGrade"
