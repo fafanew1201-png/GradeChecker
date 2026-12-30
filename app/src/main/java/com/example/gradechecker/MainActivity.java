@@ -1,11 +1,14 @@
 package com.example.gradechecker;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.TypedValue;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -17,7 +20,13 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.ArrayList;
+
 public class MainActivity extends AppCompatActivity {
+    private ArrayList<String> history = new ArrayList<>();
+    private LinearLayout historyBox;
+    private static final String KEY_HISTORY = "history";
+    private static final String KEY_GRADE = "grade";
 
     private static final String TAG = "GradeChecker";
     private EditText etMark;
@@ -27,10 +36,24 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        Log.d(TAG,"Main onCreate");
+        Log.d(TAG, "Main onCreate");
 
         etMark = findViewById(R.id.etMark);
         tvGrade = findViewById(R.id.tvGrade);
+        historyBox = findViewById(R.id.historyBox);
+        if (savedInstanceState != null) {
+            tvGrade.setText(
+                    savedInstanceState.getString(KEY_GRADE, ""));
+
+            ArrayList<String> saved =
+                    savedInstanceState.getStringArrayList(KEY_HISTORY);
+            if (saved != null) {
+                history = saved;
+                for (String line : history) addHistoryRow(line);
+            }
+
+        }
+
         Button btnCheck = findViewById(R.id.btnCheck);
         Button btnClear = findViewById(R.id.btnClear);
         btnClear.setOnClickListener(v ->
@@ -59,9 +82,45 @@ public class MainActivity extends AppCompatActivity {
                     .setCancelable(false).show();
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 wait.dismiss();   // when the work ends
-                tvGrade.setText("Grade: " + toGrade(mark));
+                String grade = toGrade(mark);
+                tvGrade.setText("Grade: " + grade);
+
+                String line = mark + " -> " + grade;
+                history.add(line);
+                addHistoryRow(line);
+
+                Intent intent = new Intent(MainActivity.this,
+                        ResultActivity.class);
+                intent.putExtra(ResultActivity.EXTRA_MARK, mark);
+                intent.putExtra(ResultActivity.EXTRA_GRADE, grade);
+                startActivity(intent);
+
             }, 1500);
         });
+
+    }
+
+    private void addHistoryRow(String line) {
+        TextView tv = new TextView(this);
+        tv.setText(line);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tv.setPadding(0, dp(4), 0, dp(4));
+        historyBox.addView(tv, 0);
+    }
+
+    private int dp(int v) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, v,
+                getResources().getDisplayMetrics()));
+    }
+
+
+    @Override
+    protected void onSaveInstanceState (Bundle outState){
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_GRADE,
+                tvGrade.getText().toString());
+        outState.putStringArrayList(KEY_HISTORY, history);
     }
 
     @Override protected void onStart() {
